@@ -1,8 +1,7 @@
 {
-  "/ti/[subcategoria]/page": "app/ti/[subcategoria]/page.js",
-  "/dashboard/page": "app/dashboard/page.js",
   "/admin/page": "app/admin/page.js",
-  "/admin/edicoes/page": "app/admin/edicoes/page.js",
+  "/dashboard/page": "app/dashboard/page.js",
+  "/ti/page": "app/ti/page.js",
   "/admin/relatorios/page": "app/admin/relatorios/page.js",
-  "/ti/page": "app/ti/page.js"
+  "/drones/page": "app/drones/page.js"
 }

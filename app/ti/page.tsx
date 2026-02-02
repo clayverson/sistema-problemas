@@ -60,7 +60,8 @@ function TIPageContent() {
         const todasSubcategorias = [...subcategoriasPadrao]
         subcategoriasFirebase.forEach((sub) => {
           if (!todasSubcategorias.find((s) => s.id === sub.id)) {
-            todasSubcategorias.push(sub)
+            todasSubcategorias.push(sub as any) 
+			// Ou de forma mais precisa, garantindo o mapeamento de tipos
           }
         })
 
