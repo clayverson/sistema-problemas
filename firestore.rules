@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Função auxiliar para verificar se o usuário está autenticado
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Função auxiliar para verificar se o usuário é admin
+    function isAdmin() {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+    
+    // Função auxiliar para verificar se o usuário é o dono do documento
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // Coleção de usuários
+    match /users/{userId} {
+      // Qualquer usuário autenticado pode ler seu próprio perfil
+      allow read: if isOwner(userId);
+      
+      // Qualquer usuário autenticado pode ler outros usuários (para exibir nomes)
+      allow read: if isAuthenticated();
+      
+      // Usuários podem criar seu próprio perfil ao se registrar
+      allow create: if isOwner(userId) && 
+                       request.resource.data.keys().hasAll(['nome', 'email', 'isAdmin', 'createdAt']) &&
+                       request.resource.data.isAdmin == false;
+      
+      // Apenas admins podem atualizar qualquer perfil
+      // Usuários podem atualizar apenas seu próprio perfil (mas não podem mudar isAdmin)
+      allow update: if isAdmin() || 
+                       (isOwner(userId) && 
+                        request.resource.data.isAdmin == resource.data.isAdmin);
+      
+      // Apenas admins podem deletar usuários
+      allow delete: if isAdmin();
+    }
+    
+    // Coleção de problemas
+    match /problemas/{problemaId} {
+      // Qualquer usuário autenticado pode ler problemas
+      allow read: if isAuthenticated();
+      
+      // Qualquer usuário autenticado pode criar problemas
+      allow create: if isAuthenticated() &&
+                       request.resource.data.keys().hasAll(['nome', 'solucao', 'area', 'subcategoria', 'autorId', 'autorNome', 'autorEmail', 'createdAt']) &&
+                       request.resource.data.autorId == request.auth.uid;
+      
+      // Apenas o autor ou admin pode atualizar
+      allow update: if isAdmin() || 
+                       (isOwner(resource.data.autorId) &&
+                        request.resource.data.autorId == resource.data.autorId);
+      
+      // Apenas o autor ou admin pode deletar
+      allow delete: if isAdmin() || isOwner(resource.data.autorId);
+    }
+    
+    // Coleção de subcategorias
+    match /subcategorias/{subcategoriaId} {
+      // Qualquer usuário autenticado pode ler subcategorias
+      allow read: if isAuthenticated();
+      
+      // Qualquer usuário autenticado pode criar subcategorias
+      allow create: if isAuthenticated() &&
+                       request.resource.data.keys().hasAll(['id', 'nome', 'area', 'criadoPor', 'createdAt']) &&
+                       request.resource.data.criadoPor == request.auth.uid;
+      
+      // Apenas admins podem atualizar subcategorias
+      allow update: if isAdmin();
+      
+      // Apenas admins podem deletar subcategorias
+      allow delete: if isAdmin();
+    }
+    
+    // Coleção de solicitações de edição
+    match /edicoes/{edicaoId} {
+      // Qualquer usuário autenticado pode ler solicitações
+      // (o código da aplicação filtra o que cada usuário pode ver)
+      allow read: if isAuthenticated();
+      
+      // Qualquer usuário autenticado pode criar solicitações de edição
+      allow create: if isAuthenticated() &&
+                       request.resource.data.solicitadoPor == request.auth.uid &&
+                       request.resource.data.status == 'pendente' &&
+                       request.resource.data.problemaId != null &&
+                       request.resource.data.dadosPropostos != null;
+      
+      // Apenas admins podem atualizar (aprovar/rejeitar)
+      allow update: if isAdmin();
+      
+      // Apenas admins podem deletar
+      allow delete: if isAdmin();
+    }
+    
+    // Negar acesso a todas as outras coleções
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
