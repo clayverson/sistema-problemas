@@ -4,6 +4,5 @@
   "/admin/page": "app/admin/page.js",
   "/admin/edicoes/page": "app/admin/edicoes/page.js",
   "/admin/relatorios/page": "app/admin/relatorios/page.js",
-  "/drones/page": "app/drones/page.js",
   "/ti/page": "app/ti/page.js"
 }
